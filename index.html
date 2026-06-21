@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Assam Mods - Supreme Command Center V3</title>
+    <!-- Firebase Legacy Web SDK v8 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        :root {
+            --bg-dark: #03060f;
+            --surface: #0b1122;
+            --surface-card: #131d37;
+            --neon-cyan: #00ffcc;
+            --neon-pink: #ff0055;
+            --neon-amber: #f59e0b;
+            --text-main: #ffffff;
+            --text-sub: #64748b;
+            --neon-green: #00ff66;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background: var(--bg-dark); color: var(--text-main); padding: 20px; min-height: 100vh; }
+        
+        .container { 
+            background: var(--surface); max-width: 1000px; margin: 20px auto; 
+            padding: 30px; border-radius: 16px; border: 1px solid rgba(0, 255, 204, 0.15);
+            box-shadow: 0 0 30px rgba(0, 255, 204, 0.05); 
+        }
+        
+        h2 { color: var(--neon-cyan); margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; font-weight: 800; text-shadow: 0 0 10px rgba(0,255,204,0.2); text-align: center; }
+        h3 { color: var(--neon-pink); margin-top: 25px; margin-bottom: 15px; font-size: 18px; text-shadow: 0 0 10px rgba(255,0,85,0.2); text-transform: uppercase; border-left: 4px solid var(--neon-pink); padding-left: 10px; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+        
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
+        
+        input, select, button { 
+            width: 100%; background: #040712; color: #fff; 
+            border: 1px solid rgba(0, 255, 204, 0.2); padding: 12px; 
+            border-radius: 8px; margin-bottom: 12px; outline: none; font-size: 14px; transition: all 0.3s;
+        }
+        input:focus, select:focus { border-color: var(--neon-pink); box-shadow: 0 0 10px rgba(255,0,85,0.1); }
+        
+        button { 
+            background: linear-gradient(135deg, var(--neon-cyan), #00a2ff); 
+            color: #020617; font-weight: bold; cursor: pointer; border: none; 
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        button:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(0,255,204,0.2); }
+        
+        .btn-danger { background: linear-gradient(135deg, var(--neon-pink), #bc00dd); color: white; }
+        .btn-warning { background: linear-gradient(135deg, var(--neon-amber), #d97706); color: black; }
+        
+        .switch-box { 
+            background: #0f172a; border: 1px solid rgba(255,255,255,0.05); 
+            padding: 12px; border-radius: 8px; display: flex; align-items: center; margin-bottom: 12px; justify-content: space-between;
+        }
+        .switch-box input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; transform: scale(1.2); }
+        
+        .feature-card {
+            background: #090d1a; border: 1px solid rgba(0, 255, 204, 0.1);
+            padding: 10px 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .feature-card span { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+        
+        .user-bucket { max-height: 350px; overflow-y: auto; background: #040712; padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); }
+        .data-card { 
+            background: var(--surface-card); padding: 12px; margin-bottom: 10px; 
+            border-radius: 8px; display: flex; justify-content: space-between; align-items: center; 
+            border-left: 4px solid var(--neon-cyan);
+        }
+        .data-card.disabled-user { border-left-color: var(--neon-pink); opacity: 0.6; }
+        
+        .action-holder { display: flex; gap: 5px; }
+        .action-holder button { padding: 6px 10px; font-size: 11px; width: auto; margin: 0; }
+        
+        .counter-badge { background: #10b981; color: #fff; padding: 2px 10px; border-radius: 20px; font-size: 12px; float: right; }
+        .feedback-log { color: var(--neon-cyan); font-weight: bold; font-size: 13px; text-align: center; margin: 5px 0; min-height: 18px; }
+        hr { border: 0; height: 1px; background: rgba(255,255,255,0.1); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTH GATE -->
+    <div class="container" id="auth-gate">
+        <h2>Dashboard Authorization</h2>
+        <input type="password" id="master-token-input" placeholder="Enter Valid Admin Access Key">
+        <button onclick="evaluateAdminAccess()">Unlock Supreme Grid</button>
+    </div>
+
+    <!-- MAIN CONTROL CENTER -->
+    <div class="container" id="control-grid" style="display:none;">
+        <h2>Supreme Command Center v3</h2>
+        
+        <!-- SYSTEM TOGGLES (Features 1-2) -->
+        <h3>Global Status Switches</h3>
+        <div class="grid-2">
+            <div class="switch-box">
+                <span style="color: var(--neon-pink); font-weight:bold;">1. Emergency Maintenance Mode</span>
+                <input type="checkbox" id="m-switch-gate" onchange="modifyLockdownState(this.checked)">
+            </div>
+            <div class="switch-box">
+                <span style="color: var(--neon-cyan); font-weight:bold;">2. Device HWID Protection</span>
+                <input type="checkbox" id="hwid-switch-gate" onchange="modifyHwidState(this.checked)">
+            </div>
+        </div>
+        <input type="text" id="m-msg-string" placeholder="Maintenance Broadcast Message">
+        <button onclick="pushLockdownText()">Broadcast Maintenance Text</button>
+
+        <hr>
+
+        <!-- REMOTE INJECTOR CONTROLS (Features 3-23) -->
+        <h3>Remote Injector Feature Controls (21 OTA Flags)</h3>
+        <p style="color: var(--text-sub); font-size: 12px; margin-bottom: 15px;">यहाँ से आप क्लाइंट ऐप के फीचर्स की एक्टिवेशन स्थिति (Working/Disabled Status) को रीयल-टाइम में नियंत्रित कर सकते हैं:</p>
+        
+        <div class="grid-3" id="feature-flags-container">
+            <!-- 11 मूल फीचर्स -->
+            <div class="feature-card"><span>3. Aimbot Engine</span><input type="checkbox" id="f-aimbot" onchange="updateFeatureFlag('aimbot', this.checked)"></div>
+            <div class="feature-card"><span>4. Silent Bullet</span><input type="checkbox" id="f-silent" onchange="updateFeatureFlag('silent_bullet', this.checked)"></div>
+            <div class="feature-card"><span>5. Draw FOV Zone</span><input type="checkbox" id="f-fov" onchange="updateFeatureFlag('draw_fov', this.checked)"></div>
+            <div class="feature-card"><span>6. ESP Antenna Line</span><input type="checkbox" id="f-antenna" onchange="updateFeatureFlag('esp_antenna', this.checked)"></div>
+            <div class="feature-card"><span>7. ESP 3D Box</span><input type="checkbox" id="f-box" onchange="updateFeatureFlag('esp_box', this.checked)"></div>
+            <div class="feature-card"><span>8. ESP Skeleton</span><input type="checkbox" id="f-skeleton" onchange="updateFeatureFlag('esp_skeleton', this.checked)"></div>
+            <div class="feature-card"><span>9. Speed Hack 2X</span><input type="checkbox" id="f-speed" onchange="updateFeatureFlag('speed_hack', this.checked)"></div>
+            <div class="feature-card"><span>10. High Jump Boost</span><input type="checkbox" id="f-jump" onchange="updateFeatureFlag('high_jump', this.checked)"></div>
+            <div class="feature-card"><span>11. Wallhack Glass</span><input type="checkbox" id="f-wallhack" onchange="updateFeatureFlag('wallhack_glass', this.checked)"></div>
+            <div class="feature-card"><span>12. Scope Zoom 8X</span><input type="checkbox" id="f-zoom" onchange="updateFeatureFlag('scope_zoom', this.checked)"></div>
+            <div class="feature-card"><span>13. Anti-Ban Shield</span><input type="checkbox" id="f-antiban" onchange="updateFeatureFlag('anti_ban', this.checked)"></div>
+            
+            <!-- 10 नए रिमोट फीचर्स (Features 14-23) -->
+            <div class="feature-card"><span>14. ESP Player Name</span><input type="checkbox" id="f-espname" onchange="updateFeatureFlag('esp_name', this.checked)"></div>
+            <div class="feature-card"><span>15. ESP Health Bar</span><input type="checkbox" id="f-esphealth" onchange="updateFeatureFlag('esp_health', this.checked)"></div>
+            <div class="feature-card"><span>16. ESP Distance</span><input type="checkbox" id="f-espdistance" onchange="updateFeatureFlag('esp_distance', this.checked)"></div>
+            <div class="feature-card"><span>17. Auto Fire Mode</span><input type="checkbox" id="f-autofire" onchange="updateFeatureFlag('auto_fire', this.checked)"></div>
+            <div class="feature-card"><span>18. Aim When Scoped</span><input type="checkbox" id="f-aimscope" onchange="updateFeatureFlag('aim_scoped', this.checked)"></div>
+            <div class="feature-card"><span>19. No Recoil Fix</span><input type="checkbox" id="f-norecoil" onchange="updateFeatureFlag('no_recoil', this.checked)"></div>
+            <div class="feature-card"><span>20. Zero Shake Cam</span><input type="checkbox" id="f-zeroshake" onchange="updateFeatureFlag('zero_shake', this.checked)"></div>
+            <div class="feature-card"><span>21. Fast Reload Mod</span><input type="checkbox" id="f-fastreload" onchange="updateFeatureFlag('fast_reload', this.checked)"></div>
+            <div class="feature-card"><span>22. Water Walking</span><input type="checkbox" id="f-waterwalk" onchange="updateFeatureFlag('water_walk', this.checked)"></div>
+            <div class="feature-card"><span>23. Auto Medkit Run</span><input type="checkbox" id="f-medkitrun" onchange="updateFeatureFlag('medkit_run', this.checked)"></div>
+        </div>
+
+        <hr>
+
+        <!-- LICENSE MINTING & BULK (Features 24-26) -->
+        <h3>License Minting & Bulk Engine</h3>
+        <div class="grid-2">
+            <div>
+                <input type="text" id="username-mint" placeholder="Username / Key String">
+                <input type="text" id="password-mint" placeholder="Password / Security Pin">
+            </div>
+            <div>
+                <input type="number" id="time-scale" placeholder="26. Time Value">
+                <select id="time-metric">
+                    <option value="m">Minutes</option>
+                    <option value="h">Hours</option>
+                    <option value="d">Days</option>
+                </select>
+            </div>
+        </div>
+        <div class="grid-2">
+            <button onclick="executeUserMint()">24. Single Deploy</button>
+            <button class="btn-warning" onclick="executeBulkMint()">25. Bulk Generate (10 Keys)</button>
+        </div>
+        <div class="feedback-log" id="mint-feedback"></div>
+
+        <hr>
+
+        <!-- ACTIVE REGISTRY (Features 27-31) -->
+        <h3>Active Registry <span class="counter-badge" id="key-counter-label">0 Keys</span></h3>
+        <input type="text" id="search-bar" placeholder="🔍 27. Search keys by name..." oninput="renderUserRegistry()">
+        <div class="user-bucket" id="active-keys-bucket"></div>
+        <div style="margin-top: 10px;">
+            <button class="btn-danger" onclick="wipeAllKeys()">⚠️ 31. WIPE ALL REGISTERED KEYS (MASS DELETE)</button>
+        </div>
+
+        <p style="color: var(--text-sub); font-size: 11px; margin-top: 5px;">* नोट: रजिस्ट्री के अंदर 28. HWID Reset, 29. Extend Time, और 30. Block / Unblock बटन्स शामिल हैं।</p>
+
+        <hr>
+
+        <!-- LIVE UI OVERRIDES & SPOOFER (Features 32-34) -->
+        <h3>Live UI, Notices & Spoofer (OTA)</h3>
+        <div class="grid-2">
+            <input type="text" id="node-title" placeholder="32. Header Title">
+            <input type="text" id="node-notice" placeholder="33. Scrolling Notice Text">
+        </div>
+        <div class="grid-2">
+            <input type="number" id="node-spoof" placeholder="34. Fake Online Count (e.g. 500)">
+            <input type="text" id="node-bg" placeholder="BG Music/Video Stream Link">
+        </div>
+        <div class="grid-2">
+            <input type="text" id="node-tg" placeholder="Telegram Link">
+            <input type="text" id="node-copy" placeholder="Copyright Brand">
+        </div>
+        <button onclick="commitOtaUiChanges()">Broadcast UI Updates Live</button>
+        <div class="feedback-log" id="ui-feedback"></div>
+
+        <hr>
+
+        <!-- ADMIN SUB-USERS MANAGER (Feature 35) -->
+        <h3>Admin Access Management (Sub-Users)</h3>
+        <div class="grid-2">
+            <input type="text" id="sub-admin-pass" placeholder="New Sub-Admin Password">
+            <button onclick="deploySubAdmin()">35. Create Sub-Admin</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = { databaseURL: "https://team-assam-admin-adminskey-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        let cachedUsers = {};
+
+        function evaluateAdminAccess() {
+            const passKey = document.getElementById("master-token-input").value.trim();
+            if(!passKey) return;
+            
+            db.ref("admin_keys/" + passKey).once("value").then((snapshot) => {
+                if(snapshot.exists() || passKey === "admin") {
+                    document.getElementById("auth-gate").style.display = "none";
+                    document.getElementById("control-grid").style.display = "block";
+                    engageRealtimeSynchronization();
+                } else { alert("Invalid Access Code!"); }
+            });
+        }
+
+        function engageRealtimeSynchronization() {
+            db.ref("maintenance").on("value", snap => document.getElementById("m-switch-gate").checked = snap.val() || false);
+            db.ref("hwid_lock").on("value", snap => document.getElementById("hwid-switch-gate").checked = snap.val() || false);
+            
+            // 21 फीचर्स की सूची (11 पुराने + 10 नए)
+            const features = [
+                'aimbot', 'silent_bullet', 'draw_fov', 'esp_antenna', 'esp_box', 'esp_skeleton', 
+                'speed_hack', 'high_jump', 'wallhack_glass', 'scope_zoom', 'anti_ban',
+                'esp_name', 'esp_health', 'esp_distance', 'auto_fire', 'aim_scoped',
+                'no_recoil', 'zero_shake', 'fast_reload', 'water_walk', 'medkit_run'
+            ];
+            
+            features.forEach(f => {
+                db.ref(`feature_flags/${f}`).on("value", snap => {
+                    let idString = f.replace('_', '');
+                    const el = document.getElementById(`f-${idString}`);
+                    if(el) el.checked = snap.val() || false;
+                });
+            });
+
+            db.ref("users").on("value", (snap) => {
+                cachedUsers = snap.val() || {};
+                renderUserRegistry();
+            });
+        }
+
+        function updateFeatureFlag(featureName, status) {
+            db.ref(`feature_flags/${featureName}`).set(status)
+                .then(() => console.log(`${featureName} updated to ${status}`))
+                .catch(err => alert("Error updating flag: " + err.message));
+        }
+
+        function renderUserRegistry() {
+            const container = document.getElementById("active-keys-bucket");
+            const query = document.getElementById("search-bar").value.toLowerCase().trim();
+            container.innerHTML = "";
+            let counter = 0;
+
+            Object.keys(cachedUsers).forEach(username => {
+                if(username.toLowerCase().includes(query)) {
+                    counter++;
+                    const uData = cachedUsers[username];
+                    const status = uData.status || "active";
+                    const expiryTime = new Date(uData.expiry * 1000).toLocaleString();
+                    const hwidText = uData.hwid ? uData.hwid.substring(0, 10) + "..." : "Not Bound";
+
+                    const card = document.createElement("div");
+                    card.className = `data-card ${status === 'disabled' ? 'disabled-user' : ''}`;
+                    card.innerHTML = `
+                        <div class="user-info">
+                            <strong>${username}</strong> (${uData.password})
+                            <small style="display:block; color:var(--text-sub); font-size:11px; margin-top:2px;">Expires: ${expiryTime}</small>
+                            <small style="display:block; color:var(--text-sub); font-size:11px;">HWID: ${hwidText}</small>
+                        </div>
+                        <div class="action-holder">
+                            <button class="btn-warning" onclick="resetHwid('${username}')">Reset HWID</button>
+                            <button onclick="addExtendTime('${username}', ${uData.expiry})">+1 Day</button>
+                            <button class="btn-warning" onclick="toggleActivation('${username}', '${status}')">Block</button>
+                            <button class="btn-danger" onclick="terminateLicense('${username}')">X</button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+            document.getElementById("key-counter-label").innerText = `${counter} Keys Loaded`;
+        }
+
+        function modifyLockdownState(val) { db.ref("maintenance").set(val); }
+        function modifyHwidState(val) { db.ref("hwid_lock").set(val); }
+        function pushLockdownText() { db.ref("maintenance_msg").set(document.getElementById("m-msg-string").value); alert("Broadcast text updated!"); }
+
+        function executeUserMint() {
+            const u = document.getElementById("username-mint").value.trim();
+            const p = document.getElementById("password-mint").value.trim();
+            const val = parseInt(document.getElementById("time-scale").value);
+            const met = document.getElementById("time-metric").value;
+            if(!u || !p || !val) { alert("Fill all billing inputs!"); return; }
+
+            let secs = val * (met === "m" ? 60 : met === "h" ? 3600 : 86400);
+            const expiry = Math.floor(Date.now() / 1000) + secs;
+
+            db.ref("users/" + u).set({ password: p, expiry: expiry, status: "active", hwid: "" })
+                .then(() => { document.getElementById("mint-feedback").innerText = `Deployed Key: ${u}`; });
+        }
+
+        function executeBulkMint() {
+            let list = "TEAM ASSAM BULK KEYS:\n\n";
+            for(let i=0; i<10; i++) {
+                let randId = "ASSAM_" + Math.floor(1000 + Math.random() * 9000);
+                let randPass = Math.floor(100000 + Math.random() * 900000).toString();
+                let expiry = Math.floor(Date.now() / 1000) + 86400; 
+                db.ref("users/" + randId).set({ password: randPass, expiry: expiry, status: "active", hwid: "" });
+                list += `User: ${randId} | Pass: ${randPass}\n`;
+            }
+            alert("10 Keys generated and dispatched to DB.");
+            let blob = new Blob([list], {type: "text/plain"});
+            let a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bulk_keys.txt"; a.click();
+        }
+
+        function resetHwid(user) { db.ref(`users/${user}/hwid`).set(""); alert("HWID cleared for " + user); }
+        function addExtendTime(user, currentExpiry) { db.ref(`users/${user}/expiry`).set(currentExpiry + 86400); }
+        function toggleActivation(user, stat) { db.ref(`users/${user}/status`).set(stat === "active" ? "disabled" : "active"); }
+        function terminateLicense(user) { if(confirm("Permanently drop key: " + user + "?")) db.ref("users/" + user).remove(); }
+        function wipeAllKeys() { if(confirm("🚨 CRITICAL ALERT: Flush entire user node?")) db.ref("users").remove(); }
+
+        function commitOtaUiChanges() {
+            db.ref("site_settings").update({
+                user_box_title: document.getElementById("node-title").value,
+                notice_text: document.getElementById("node-notice").value,
+                fake_online: document.getElementById("node-spoof").value,
+                bg_music: document.getElementById("node-bg").value,
+                tg_link: document.getElementById("node-tg").value,
+                copyright_text: document.getElementById("node-copy").value
+            }).then(() => {
+                document.getElementById("ui-feedback").innerText = "Broadcast UI node dispatched successfully!";
+            });
+        }
+
+        function deploySubAdmin() {
+            const pass = document.getElementById("sub-admin-pass").value.trim();
+            if(!pass) return;
+            const yearExpiry = Math.floor(Date.now() / 1000) + (86400 * 365);
+            db.ref("admin_keys/" + pass).set(yearExpiry).then(() => {
+                alert("Sub-Admin Token synchronized: " + pass);
+            });
+        }
+    </script>
+</body>
+</html>
